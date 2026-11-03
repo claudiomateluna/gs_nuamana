@@ -90,18 +90,24 @@ export async function getMenuItems(accessToken: string | null): Promise<GetMenuI
   );
   const menuTree = buildTree(visibleItems);
 
-  // Enriquecer los títulos de las unidades con unidades.nombre_unidad
-  // (fuente única de verdad). Lectura pública y de solo 5 filas.
+  // Enriquecer los títulos y la lista dinámica de unidades
   const { data: unidades, error: unidadesError } = await supabase
     .from('unidades')
-    .select('id, nombre, nombre_unidad')
+    .select('id, nombre, nombre_unidad, rama, slug, logo_unidad_url, logo_rama_url')
     .order('id');
 
   if (unidadesError) {
-    console.warn('[get-menu-items] Failed to fetch unidades:', unidadesError.message);
-    return { items: menuTree, dbEmpty };
+    // Si la tabla no tiene columnas nuevas como rama/slug (ej. instalación previa), fallback a selección básica
+    const { data: fallbackUnidades } = await supabase
+      .from('unidades')
+      .select('id, nombre, nombre_unidad')
+      .order('id');
+    const unitRows = (fallbackUnidades || []) as UnitNameRow[];
+    const unidadesMap = buildUnitNameMap(unitRows);
+    return { items: enhanceMenuTitles(menuTree, unidadesMap, unitRows), dbEmpty };
   }
 
-  const unidadesMap = buildUnitNameMap((unidades || []) as UnitNameRow[]);
-  return { items: enhanceMenuTitles(menuTree, unidadesMap), dbEmpty };
+  const unitRows = (unidades || []) as UnitNameRow[];
+  const unidadesMap = buildUnitNameMap(unitRows);
+  return { items: enhanceMenuTitles(menuTree, unidadesMap, unitRows), dbEmpty };
 }

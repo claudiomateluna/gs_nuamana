@@ -63,6 +63,15 @@ export default function UnidadPage() {
       return
     }
 
+    if (!perfil?.unidad_id) {
+      setMiembros([])
+      setActividades([])
+      setAutorizaciones([])
+      setIsOffline(false)
+      setLoading(false)
+      return
+    }
+
     const online = typeof navigator !== 'undefined' ? navigator.onLine : true
 
     if (online) {
@@ -70,11 +79,8 @@ export default function UnidadPage() {
         let miembrosQuery = supabase
           .from('perfiles')
           .select('*, roles(name), unidades(nombre, colores, logo_unidad_url, logo_rama_url), contactos_emergencia(*), apoderado:apoderado_id(id, nombres, apellidos, telefono, email)')
+          .eq('unidad_id', perfil.unidad_id)
           .order('nombres')
-
-        if (perfil?.unidad_id) {
-          miembrosQuery = miembrosQuery.eq('unidad_id', perfil.unidad_id)
-        }
 
         const [miembrosRes, actividadesRes] = await Promise.all([
           miembrosQuery,
@@ -115,7 +121,7 @@ export default function UnidadPage() {
 
       const filteredPerfiles = perfil?.unidad_id
         ? localPerfiles.filter(p => p.unidad_id === perfil.unidad_id)
-        : localPerfiles
+        : []
 
       setMiembros(filteredPerfiles as any[])
       setActividades(localActs as any[])

@@ -140,6 +140,40 @@ export default function DashModPerfil({
 
   if (!isOpen) return null
 
+  
+  const handleUnidadChange = (unidadIdStr: string) => {
+    const newUid = unidadIdStr ? parseInt(unidadIdStr) : null;
+    let nextEditData = { ...editData, unidad_id: newUid };
+
+    // Si el usuario es NNJ (roles 9, 10, 11, 12, 13, 15), mapear automáticamente el rol según la rama de la unidad
+    if (newUid && isNNJ(editData as Perfil)) {
+      const selectedUnit = internalUnidades?.find(u => u.id === newUid);
+      if (selectedUnit) {
+        const ramaLower = (selectedUnit.rama || selectedUnit.nombre || '').toLowerCase();
+        let targetRolId: number | null = null;
+        if (ramaLower.includes('bandada') || ramaLower.includes('golondrina')) {
+          targetRolId = RolId.Golondrina; // 15
+        } else if (ramaLower.includes('manada') || ramaLower.includes('lobato')) {
+          targetRolId = RolId.NNJ1; // 9
+        } else if (ramaLower.includes('compa') || ramaLower.includes('guia')) {
+          targetRolId = RolId.NNJ2; // 10
+        } else if (ramaLower.includes('tropa') || ramaLower.includes('scout')) {
+          targetRolId = RolId.NNJ3; // 11
+        } else if (ramaLower.includes('avanzada') || ramaLower.includes('pioner')) {
+          targetRolId = RolId.NNJ4; // 12
+        } else if (ramaLower.includes('clan') || ramaLower.includes('caminante')) {
+          targetRolId = RolId.NNJ5; // 13
+        }
+
+        if (targetRolId) {
+          nextEditData.rol_id = targetRolId;
+        }
+      }
+    }
+
+    setEditData(nextEditData);
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
@@ -282,13 +316,15 @@ export default function DashModPerfil({
                   <label className="text-[0.8em] uppercase opacity-40 font-black">Unidad de Pertenencia</label>
                   <select 
                     value={editData.unidad_id || ''} 
-                    onChange={(e) => setEditData({...editData, unidad_id: e.target.value ? parseInt(e.target.value) : null})}
+                    onChange={(e) => handleUnidadChange(e.target.value)}
                     disabled={!canManage}
-                    className="w-full p-3 rounded-xl border bg-pclr3 dark:bg-pdclr3 text-[0.9em] disabled:opacity-50"
+                    className="w-full p-3 rounded-xl border bg-pclr3 dark:bg-pdclr3 text-[0.9em] disabled:opacity-50 cursor-pointer"
                   >
                     <option value="">SIN UNIDAD / GRUPO GENERAL</option>
                     {internalUnidades?.map(u => (
-                      <option key={u.id} value={u.id}>{u.nombre.toUpperCase()}</option>
+                      <option key={u.id} value={u.id}>
+                        {u.nombre.toUpperCase()}{u.nombre_unidad && u.nombre_unidad !== u.nombre ? ` - "${u.nombre_unidad}"` : ''}
+                      </option>
                     ))}
                   </select>
                 </div>
