@@ -19,7 +19,17 @@ export default function UnidadPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const { perfil, directivo, roles, unidades, fetchProfile, loading: ctxLoading } = useDashboardContext()
+  const {
+    perfil,
+    directivo,
+    roles,
+    unidades,
+    fetchProfile,
+    loading: ctxLoading,
+    unidadesAsignadas,
+    unidadActiva,
+    setUnidadActiva
+  } = useDashboardContext()
   
   const [activeTab, setActiveTab] = useState<'nomina' | 'salidas'>(
     tabParam === 'salidas' ? 'salidas' : 'nomina'
@@ -46,6 +56,10 @@ export default function UnidadPage() {
 
   const [isModActividadOpen, setIsModActividadOpen] = useState(false)
 
+  // Unidad actual a consultar (soporta conmutación multi-unidad para Dirigentes y Guiadoras)
+  const unidadActualId = unidadActiva?.id || perfil?.unidad_id
+  const unidadActual = unidadActiva || unidades.find(u => u.id === unidadActualId) || perfil?.unidades
+
   // Sincronizar tab si cambia el parámetro de URL
   useEffect(() => {
     if (tabParam === 'salidas') {
@@ -55,7 +69,7 @@ export default function UnidadPage() {
     } else if (tabParam === 'menus') {
       router.replace('/panel/campamentos')
     }
-  }, [tabParam])
+  }, [tabParam, router])
 
   const fetchData = useCallback(async () => {
     if (!directivo) {
@@ -63,7 +77,7 @@ export default function UnidadPage() {
       return
     }
 
-    if (!perfil?.unidad_id) {
+    if (!unidadActualId) {
       setMiembros([])
       setActividades([])
       setAutorizaciones([])
@@ -79,12 +93,12 @@ export default function UnidadPage() {
         let miembrosQuery = supabase
           .from('perfiles')
           .select('*, roles(name), unidades(nombre, colores, logo_unidad_url, logo_rama_url), contactos_emergencia(*), apoderado:apoderado_id(id, nombres, apellidos, telefono, email)')
-          .eq('unidad_id', perfil.unidad_id)
+          .eq('unidad_id', unidadActualId)
           .order('nombres')
 
         const [miembrosRes, actividadesRes] = await Promise.all([
           miembrosQuery,
-          supabase.from('actividades_programadas').select('*, unidades(nombre)').order('fecha_inicio', { ascending: false }),
+          supabase.from('actividades_programadas').select('*, unidades(nombre)').eq('unidad_id', unidadActualId).order('fecha_inicio', { ascending: false }),
         ])
 
         const miembrosData = (miembrosRes.data || []) as Perfil[]
@@ -95,6 +109,7 @@ export default function UnidadPage() {
           const { data } = await supabase
             .from('autorizaciones_actividades')
             .select('*')
+            .in('perfil_id', memberIds)
             .order('fecha_firma', { ascending: false })
           authsData = (data || []) as AutorizacionActividad[]
         }
@@ -119,19 +134,19 @@ export default function UnidadPage() {
         db.autorizaciones.toArray()
       ])
 
-      const filteredPerfiles = perfil?.unidad_id
-        ? localPerfiles.filter(p => p.unidad_id === perfil.unidad_id)
+      const filteredPerfiles = unidadActualId
+        ? localPerfiles.filter(p => p.unidad_id === unidadActualId)
         : []
 
       setMiembros(filteredPerfiles as any[])
-      setActividades(localActs as any[])
+      setActividades(localActs.filter(a => a.unidad_id === unidadActualId) as any[])
       setAutorizaciones(localAuths as any[])
     } catch (offlineErr) {
       console.error('Error al consultar base de datos offline:', offlineErr)
     } finally {
       setLoading(false)
     }
-  }, [perfil?.unidad_id, directivo])
+  }, [unidadActualId, directivo])
 
   useEffect(() => {
     fetchData()
@@ -149,8 +164,53 @@ export default function UnidadPage() {
     await Promise.all([fetchProfile(), fetchData()])
   }
 
+  // Perfil contextualizado con la unidad activa
+  const perfilContextualizado: Perfil = {
+    ...perfil,
+    unidad_id: unidadActualId,
+    unidades: unidadActual || perfil.unidades
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Selector de Unidad Activa para Dirigentes y Guiadoras con múltiples unidades a cargo */}
+      {unidadesAsignadas.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-pclr2 dark:bg-pdclr2 p-3.5 rounded-2xl border border-pclr13 dark:border-pdclr13 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="text-xl">⚜️</span>
+            <div>
+              <span className="text-[0.75em] font-bold uppercase tracking-wider text-pclr6 dark:text-pdclr6 block">
+                Unidad activa a cargo:
+              </span>
+              <span className="text-[1em] font-black uppercase text-[#cb3327]">
+                {unidadActual?.nombre || 'Seleccionar unidad'}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="selector-unidad-activa" className="text-[0.8em] font-bold uppercase text-pclr6 dark:text-pdclr6 hidden sm:inline">
+              Cambiar unidad:
+            </label>
+            <select
+              id="selector-unidad-activa"
+              value={unidadActualId || ''}
+              onChange={(e) => {
+                const targetId = Number(e.target.value)
+                const u = unidadesAsignadas.find(item => item.id === targetId)
+                if (u) setUnidadActiva(u)
+              }}
+              className="bg-pclr1 dark:bg-pdclr1 text-[0.85em] font-bold p-2.5 px-3.5 rounded-xl border border-pclr13 dark:border-pdclr13 focus:outline-none focus:ring-2 focus:ring-[#cb3327] cursor-pointer"
+            >
+              {unidadesAsignadas.map(u => (
+                <option key={u.id} value={u.id}>
+                  {u.nombre.toUpperCase()} {u.id === perfil?.unidad_id ? '(Principal)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
       {/* Sub-pestañas de navegación: Nómina de Unidad vs Salidas */}
       <div className="flex bg-pclr3 dark:bg-pdclr3 p-1 rounded-2xl w-fit border border-pclr13 dark:border-pdclr13 flex-wrap gap-1">
         <button
@@ -162,7 +222,7 @@ export default function UnidadPage() {
               : 'text-pclr7 dark:text-pdclr7 hover:text-pclr4 dark:hover:text-pdclr4 dark:text-pdclr4 dark:hover:text-pdclr4'
           }`}
         >
-          👥 Nómina {perfil?.unidades?.nombre || 'de Unidad'}
+          👥 Nómina {unidadActual?.nombre || perfil?.unidades?.nombre || 'de Unidad'}
         </button>
         <button
           type="button"
@@ -180,7 +240,7 @@ export default function UnidadPage() {
       {/* Contenido según la pestaña activa */}
       {activeTab === 'nomina' && (
         <DashUnidad
-          perfil={perfil}
+          perfil={perfilContextualizado}
           miembros={miembros}
           actividades={actividades}
           autorizaciones={autorizaciones}
@@ -193,7 +253,7 @@ export default function UnidadPage() {
 
       {activeTab === 'salidas' && (
         <DashSalidasManager
-          perfil={perfil}
+          perfil={perfilContextualizado}
           actividades={actividades}
           autorizaciones={autorizaciones}
           miembros={miembros}
@@ -211,7 +271,7 @@ export default function UnidadPage() {
         isOpen={isModVerFichaOpen}
         onClose={() => setIsModVerFichaOpen(false)}
         miembro={viewingFicha}
-        perfil={perfil}
+        perfil={perfilContextualizado}
         autorizaciones={autorizaciones}
       />
 
@@ -240,7 +300,7 @@ export default function UnidadPage() {
       <DashModActividadCrear
         isOpen={isModActividadOpen}
         onClose={() => setIsModActividadOpen(false)}
-        perfil={perfil}
+        perfil={perfilContextualizado}
         unidades={unidades}
         onSuccess={handleRefresh}
       />

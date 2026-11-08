@@ -146,8 +146,19 @@ export interface Perfil {
   // Joins
   roles?: Rol | null
   unidades?: Unidad | null
+  perfiles_unidades?: PerfilUnidad[]
+  unidades_adicionales?: number[]
   contactos_emergencia?: ContactoEmergencia[]
   apoderado?: Pick<Perfil, 'id' | 'nombres' | 'apellidos' | 'telefono' | 'email'> | null
+}
+
+export interface PerfilUnidad {
+  id?: string
+  perfil_id: string
+  unidad_id: number
+  es_principal?: boolean
+  created_at?: string
+  unidades?: Unidad | null
 }
 
 // -- Contactos de emergencia ------------------------------------------------

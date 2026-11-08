@@ -1,9 +1,9 @@
 'use client'
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchDashboardData } from '@/services/dashboardService'
 import { db } from '@/lib/db'
-import { isDirectivo, isNNJ, canSeeTreasury, canActionTreasury } from '@/lib/roles'
+import { isDirectivo, isNNJ, isAdmin, canSeeTreasury, canActionTreasury } from '@/lib/roles'
 import type { Perfil, Unidad } from '@/types'
 
 interface DashboardContextType {
@@ -15,6 +15,11 @@ interface DashboardContextType {
   miembrosUnidad: Perfil[]
   pupilos: Perfil[]
   
+  // Multi-unidad (Dirigentes, Guiadoras y Admins)
+  unidadesAsignadas: Unidad[]
+  unidadActiva: Unidad | null
+  setUnidadActiva: (u: Unidad | null) => void
+
   // Permissions
   directivo: boolean
   nnj: boolean
@@ -37,12 +42,46 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [miembrosUnidad, setMiembrosUnidad] = useState<Perfil[]>([])
   const [pupilos, setPupilos] = useState<Perfil[]>([])
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null)
+  const [unidadActiva, setUnidadActiva] = useState<Unidad | null>(null)
 
   const directivo = perfil ? isDirectivo(perfil) : false
   const nnj = perfil ? isNNJ(perfil) : false
   const canSeeUnits = directivo
   const canSeeTeso = perfil ? canSeeTreasury(perfil) : false
   const canActionTeso = perfil ? canActionTreasury(perfil) : false
+
+  // Calcular unidadesAsignadas según el rol del usuario
+  const unidadesAsignadas = useMemo(() => {
+    if (!perfil) return []
+    // Admin (1): acceso a todas las unidades del grupo
+    if (isAdmin(perfil) || perfil.rol_id === 1) {
+      return unidades
+    }
+    // Dirigente (2) y Guiadora (3): Multi-unidad permitida
+    if (perfil.rol_id === 2 || perfil.rol_id === 3) {
+      const idsAsignados = new Set<number>()
+      if (perfil.unidad_id) idsAsignados.add(perfil.unidad_id)
+      perfil.perfiles_unidades?.forEach(pu => idsAsignados.add(pu.unidad_id))
+      return unidades.filter(u => idsAsignados.has(u.id))
+    }
+    // NNJ y Apoderados: Estrictamente su única unidad asignada
+    if (perfil.unidad_id) {
+      return unidades.filter(u => u.id === perfil.unidad_id)
+    }
+    return []
+  }, [perfil, unidades])
+
+  // Sincronizar unidadActiva cuando cambian las unidades asignadas
+  useEffect(() => {
+    if (unidadesAsignadas.length === 0) {
+      if (unidadActiva) setUnidadActiva(null)
+      return
+    }
+    if (!unidadActiva || !unidadesAsignadas.some(u => u.id === unidadActiva.id)) {
+      const principal = unidadesAsignadas.find(u => u.id === perfil?.unidad_id) || unidadesAsignadas[0]
+      setUnidadActiva(principal)
+    }
+  }, [unidadesAsignadas, perfil?.unidad_id, unidadActiva])
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -82,6 +121,9 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       roles,
       miembrosUnidad,
       pupilos,
+      unidadesAsignadas,
+      unidadActiva,
+      setUnidadActiva,
       directivo,
       nnj,
       canSeeUnits,
