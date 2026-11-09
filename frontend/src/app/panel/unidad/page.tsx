@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+import UnidadActivaSelector from '@/components/dashboard/UnidadActivaSelector'
 import { useDashboardContext } from '@/contexts/DashboardContext'
 import { supabase } from '@/lib/supabase'
 import { db } from '@/lib/db'
@@ -174,42 +175,7 @@ export default function UnidadPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Selector de Unidad Activa para Dirigentes y Guiadoras con múltiples unidades a cargo */}
-      {unidadesAsignadas.length > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-pclr2 dark:bg-pdclr2 p-3.5 rounded-2xl border border-pclr13 dark:border-pdclr13 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="text-xl">⚜️</span>
-            <div>
-              <span className="text-[0.75em] font-bold uppercase tracking-wider text-pclr6 dark:text-pdclr6 block">
-                Unidad activa a cargo:
-              </span>
-              <span className="text-[1em] font-black uppercase text-[#cb3327]">
-                {unidadActual?.nombre || 'Seleccionar unidad'}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="selector-unidad-activa" className="text-[0.8em] font-bold uppercase text-pclr6 dark:text-pdclr6 hidden sm:inline">
-              Cambiar unidad:
-            </label>
-            <select
-              id="selector-unidad-activa"
-              value={unidadActualId || ''}
-              onChange={(e) => {
-                const targetId = Number(e.target.value)
-                const u = unidadesAsignadas.find(item => item.id === targetId)
-                if (u) setUnidadActiva(u)
-              }}
-              className="bg-pclr1 dark:bg-pdclr1 text-[0.85em] font-bold p-2.5 px-3.5 rounded-xl border border-pclr13 dark:border-pdclr13 focus:outline-none focus:ring-2 focus:ring-[#cb3327] cursor-pointer"
-            >
-              {unidadesAsignadas.map(u => (
-                <option key={u.id} value={u.id}>
-                  {u.nombre.toUpperCase()} {u.id === perfil?.unidad_id ? '(Principal)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
+      <UnidadActivaSelector />
 
       {/* Sub-pestañas de navegación: Nómina de Unidad vs Salidas */}
       <div className="flex bg-pclr3 dark:bg-pdclr3 p-1 rounded-2xl w-fit border border-pclr13 dark:border-pdclr13 flex-wrap gap-1">

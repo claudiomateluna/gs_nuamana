@@ -17,10 +17,12 @@ export default function ProgresionCeremoniasPage() {
   useEffect(() => {
     if (nnj && perfil) {
       setSelectedProgresionPerfil(perfil)
-    } else if (directivo && !selectedProgresionPerfil && miembrosUnidad.length > 0) {
-      const firstBeneficiary = miembrosUnidad.find(m => (m.rol_id ?? 0) > 8)
-      if (firstBeneficiary) {
-        setSelectedProgresionPerfil(firstBeneficiary)
+    } else if (directivo && miembrosUnidad.length > 0) {
+      if (!selectedProgresionPerfil || !miembrosUnidad.some(m => m.id === selectedProgresionPerfil.id)) {
+        const firstBeneficiary = miembrosUnidad.find(m => (m.rol_id ?? 0) > 8)
+        if (firstBeneficiary) {
+          setSelectedProgresionPerfil(firstBeneficiary)
+        }
       }
     } else if (perfil && isApoderado(perfil) && !selectedProgresionPerfil && pupilos.length > 0) {
       setSelectedProgresionPerfil(pupilos[0])

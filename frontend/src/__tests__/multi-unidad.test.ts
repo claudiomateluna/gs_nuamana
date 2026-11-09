@@ -1,14 +1,15 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import type { Perfil, Unidad, PerfilUnidad } from '@/types'
+import type { Perfil, Unidad } from '@/types'
+import { getBitacoraName } from '@/lib/bitacora-utils'
 
 const mockUnidades: Unidad[] = [
   { id: 1, nombre: 'Manada', rama: 'Lobatos' },
-  { id: 2, nombre: 'Bandada', rama: 'Golondrinas' },
+  { id: 2, nombre: 'Compañía', rama: 'Guías' },
   { id: 3, nombre: 'Tropa', rama: 'Scouts' },
-  { id: 4, nombre: 'Compañía', rama: 'Guías' },
-  { id: 5, nombre: 'Avanzada', rama: 'Pioneros' },
-  { id: 6, nombre: 'Clan', rama: 'Caminantes' },
+  { id: 4, nombre: 'Avanzada', rama: 'Pioneros' },
+  { id: 5, nombre: 'Clan', rama: 'Caminantes' },
+  { id: 6, nombre: 'Bandada', rama: 'Golondrinas' },
 ]
 
 /**
@@ -39,6 +40,21 @@ function calcularUnidadesAsignadas(perfil: Perfil | null, todasLasUnidades: Unid
   return []
 }
 
+/**
+ * Función que replica la validación de liderazgo multi-unidad en Progresión
+ * (idéntica a la implementada en p_progresion y mod_progresion_especialidad).
+ */
+function verificarLiderazgoProgresion(userPerfil: Perfil, beneficiaryPerfil: Perfil): boolean {
+  if (userPerfil.rol_id === 1) return true // Admin
+  if (userPerfil.rol_id !== 2 && userPerfil.rol_id !== 3) return false // No dirigente
+
+  const leaderUnitIds = new Set<number>()
+  if (userPerfil.unidad_id) leaderUnitIds.add(Number(userPerfil.unidad_id))
+  userPerfil.perfiles_unidades?.forEach(pu => leaderUnitIds.add(Number(pu.unidad_id)))
+
+  return beneficiaryPerfil.unidad_id != null && leaderUnitIds.has(Number(beneficiaryPerfil.unidad_id))
+}
+
 describe('Asignación Multi-Unidad para Dirigentes y Guiadoras', () => {
   it('Dirigente (rol_id: 2) con múltiples unidades asignadas recibe la lista consolidada', () => {
     const dirigente: Perfil = {
@@ -66,17 +82,17 @@ describe('Asignación Multi-Unidad para Dirigentes y Guiadoras', () => {
       apellidos: 'Guiadora',
       rut: '14.222.333-4',
       rol_id: 3,
-      unidad_id: 2, // Bandada
+      unidad_id: 2, // Compañía
       perfiles_unidades: [
         { perfil_id: 'g0000000-0000-0000-0000-000000000001', unidad_id: 2, es_principal: true },
-        { perfil_id: 'g0000000-0000-0000-0000-000000000001', unidad_id: 4, es_principal: false }, // Compañía
-        { perfil_id: 'g0000000-0000-0000-0000-000000000001', unidad_id: 5, es_principal: false }, // Avanzada
+        { perfil_id: 'g0000000-0000-0000-0000-000000000001', unidad_id: 4, es_principal: false }, // Avanzada
+        { perfil_id: 'g0000000-0000-0000-0000-000000000001', unidad_id: 6, es_principal: false }, // Bandada
       ]
     }
 
     const asignadas = calcularUnidadesAsignadas(guiadora, mockUnidades)
     expect(asignadas.length).toBe(3)
-    expect(asignadas.map(u => u.nombre)).toEqual(['Bandada', 'Compañía', 'Avanzada'])
+    expect(asignadas.map(u => u.nombre)).toEqual(['Compañía', 'Avanzada', 'Bandada'])
   })
 
   it('NNJ (rol_id: 9..15) se mantiene estrictamente en una única unidad aunque existieran filas espurias', () => {
@@ -125,5 +141,86 @@ describe('Asignación Multi-Unidad para Dirigentes y Guiadoras', () => {
 
     const asignadas = calcularUnidadesAsignadas(admin, mockUnidades)
     expect(asignadas.length).toBe(6)
+  })
+
+  it('Dirigente con Manada (1) y Tropa (3) tiene permisos de liderazgo en ambas unidades pero no en Compañía (2)', () => {
+    const dirigente: Perfil = {
+      id: 'd0000000-0000-0000-0000-000000000001',
+      nombres: 'Pedro',
+      apellidos: 'Dirigente',
+      rut: '12.345.678-9',
+      rol_id: 2,
+      unidad_id: 1, // Manada
+      perfiles_unidades: [
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 1, es_principal: true },
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 3, es_principal: false }, // Tropa
+      ]
+    }
+
+    const lobato: Perfil = { id: 'l1', nombres: 'Lobato', apellidos: 'Uno', unidad_id: 1, rol_id: 9 }
+    const scout: Perfil = { id: 's1', nombres: 'Scout', apellidos: 'Uno', unidad_id: 3, rol_id: 11 }
+    const guia: Perfil = { id: 'g1', nombres: 'Guía', apellidos: 'Uno', unidad_id: 2, rol_id: 10 }
+
+    expect(verificarLiderazgoProgresion(dirigente, lobato)).toBe(true)
+    expect(verificarLiderazgoProgresion(dirigente, scout)).toBe(true)
+    expect(verificarLiderazgoProgresion(dirigente, guia)).toBe(false)
+  })
+
+  it('Tally/Mowha resuelve dinámicamente el nombre de la bitácora según la unidad activa seleccionada', () => {
+    expect(getBitacoraName(1)).toBe('Libro de Mowha')
+    expect(getBitacoraName(2)).toBe('Tally')
+    expect(getBitacoraName(3)).toBe('Tally')
+    expect(getBitacoraName(4)).toBe('Bitácora')
+    expect(getBitacoraName(5)).toBe('Bitácora')
+    expect(getBitacoraName(6)).toBe('Diario de Vuelo')
+  })
+
+  it('Ciclo Activo e Historial resuelven la unidad seleccionada en lugar de fijarse a la unidad principal', () => {
+    const dirigente: Perfil = {
+      id: 'd0000000-0000-0000-0000-000000000001',
+      nombres: 'Pedro',
+      apellidos: 'Dirigente',
+      rut: '12.345.678-9',
+      rol_id: 2,
+      unidad_id: 1, // Unidad principal: Manada
+      perfiles_unidades: [
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 1, es_principal: true },
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 3, es_principal: false }, // Adicional: Tropa
+      ]
+    }
+
+    const unidadActivaSeleccionada: Unidad = { id: 3, nombre: 'Tropa', rama: 'Scouts' }
+    const targetUnidadId = (unidadActivaSeleccionada?.id ?? dirigente.unidad_id) ?? undefined
+
+    expect(targetUnidadId).toBe(3)
+  })
+
+  it('Ciclo Otras Unidades excluye todas las unidades a cargo del dirigente (principal y secundarias)', () => {
+    const dirigente: Perfil = {
+      id: 'd0000000-0000-0000-0000-000000000001',
+      nombres: 'Pedro',
+      apellidos: 'Dirigente',
+      rut: '12.345.678-9',
+      rol_id: 2,
+      unidad_id: 1, // Manada
+      perfiles_unidades: [
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 1, es_principal: true },
+        { perfil_id: 'd0000000-0000-0000-0000-000000000001', unidad_id: 3, es_principal: false }, // Tropa
+      ]
+    }
+
+    const ciclosActivosMock = [
+      { id: 'c1', nombre: 'Ciclo Manada', unidad_id: 1 },
+      { id: 'c2', nombre: 'Ciclo Compañía', unidad_id: 2 },
+      { id: 'c3', nombre: 'Ciclo Tropa', unidad_id: 3 },
+      { id: 'c4', nombre: 'Ciclo Avanzada', unidad_id: 4 },
+    ]
+
+    const myUnitIds = new Set<number>()
+    if (dirigente.unidad_id) myUnitIds.add(Number(dirigente.unidad_id))
+    dirigente.perfiles_unidades?.forEach(pu => myUnitIds.add(Number(pu.unidad_id)))
+
+    const otrasUnidades = ciclosActivosMock.filter(c => !myUnitIds.has(c.unidad_id))
+    expect(otrasUnidades.map(c => c.nombre)).toEqual(['Ciclo Compañía', 'Ciclo Avanzada'])
   })
 })

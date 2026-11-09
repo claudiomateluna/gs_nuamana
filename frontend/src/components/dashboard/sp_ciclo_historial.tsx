@@ -11,9 +11,10 @@ import { toast } from 'sonner';
 
 interface DashCicloHistorialProps {
   perfil: Perfil
+  unidadId?: number | null
 }
 
-export default function DashCicloHistorial({ perfil }: DashCicloHistorialProps) {
+export default function DashCicloHistorial({ perfil, unidadId }: DashCicloHistorialProps) {
   const [ciclos, setCiclos] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [cicloSeleccionado, setCicloSeleccionado] = useState<any>(null)
@@ -27,10 +28,10 @@ export default function DashCicloHistorial({ perfil }: DashCicloHistorialProps) 
         .select('*, unidades(nombre, colores)')
         .eq('estado', 'cerrado')
 
+      const targetUnidadId = unidadId ?? perfil.unidad_id
       if (!isAdmin(perfil)) {
-        // Si no es Admin, filtrar por su unidad
-        if (perfil.unidad_id) {
-          query = query.eq('unidad_id', perfil.unidad_id)
+        if (targetUnidadId) {
+          query = query.eq('unidad_id', targetUnidadId)
         } else {
           // Si no tiene unidad y no es admin, no ve nada
           setCiclos([])
@@ -52,7 +53,7 @@ export default function DashCicloHistorial({ perfil }: DashCicloHistorialProps) 
 
   useEffect(() => {
     fetchCiclos()
-  }, [perfil?.unidad_id, perfil?.rol_id])
+  }, [unidadId, perfil?.unidad_id, perfil?.rol_id])
 
   const handleEliminarCiclo = async (e: React.MouseEvent, c: any) => {
     e.stopPropagation()

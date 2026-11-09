@@ -83,6 +83,43 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     }
   }, [unidadesAsignadas, perfil?.unidad_id, unidadActiva])
 
+  // Sincronizar miembrosUnidad reactivamente cuando cambia unidadActiva para dirigentes y guiadoras
+  useEffect(() => {
+    let isCancelled = false
+    async function loadMembersForActiveUnit() {
+      if (!unidadActiva || !directivo) return
+      try {
+        const { data: u } = await supabase
+          .from('perfiles')
+          .select('*, roles(name), unidades(nombre, colores, logo_unidad_url, logo_rama_url), contactos_emergencia(*), apoderado:apoderado_id(id, nombres, apellidos, telefono, email)')
+          .eq('unidad_id', unidadActiva.id)
+          .order('nombres')
+
+        if (u && !isCancelled) {
+          setMiembrosUnidad(u as Perfil[])
+          return
+        }
+      } catch (err) {
+        console.warn('Fallo online al cargar miembros de unidad activa, probando offline...', err)
+      }
+
+      // Fallback IndexedDB (offline)
+      if (!isCancelled) {
+        try {
+          const localMembers = await db.perfiles.where('unidad_id').equals(unidadActiva.id).toArray()
+          if (localMembers.length > 0 && !isCancelled) {
+            setMiembrosUnidad(localMembers as Perfil[])
+          }
+        } catch (e) {
+          console.warn('Error al leer de Dexie para unidad activa:', e)
+        }
+      }
+    }
+
+    loadMembersForActiveUnit()
+    return () => { isCancelled = true }
+  }, [unidadActiva?.id, directivo])
+
   const fetchProfile = useCallback(async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession()

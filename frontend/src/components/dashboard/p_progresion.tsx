@@ -78,10 +78,17 @@ const DashmodProgresion = React.memo(function DashmodProgresion({ perfil, userPe
   // Roles (must be before hooks that depend on them)
   const isOwner = userPerfil.id === perfil.id
   const isParent = userPerfil.id === perfil.apoderado_id
+  const leaderUnitIds = useMemo(() => {
+    const ids = new Set<number>()
+    if (userPerfil.unidad_id) ids.add(Number(userPerfil.unidad_id))
+    userPerfil.perfiles_unidades?.forEach(pu => ids.add(Number(pu.unidad_id)))
+    return ids
+  }, [userPerfil.unidad_id, userPerfil.perfiles_unidades])
+
   const isLeader = isDirectivo(userPerfil) && (
     isAdmin(userPerfil) || 
     !userPerfil.unidad_id || 
-    (perfil.unidad_id != null && Number(userPerfil.unidad_id) === Number(perfil.unidad_id))
+    (perfil.unidad_id != null && leaderUnitIds.has(Number(perfil.unidad_id)))
   )
   const inactive = isInactive(userPerfil)
 
