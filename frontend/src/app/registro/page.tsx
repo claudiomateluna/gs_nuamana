@@ -107,6 +107,7 @@ function RegistroContent() {
       nacionalidad: 'Chilena',
       zona: defaultZona,
       distrito: defaultDistrito,
+      unidad: '',
       apoderado_id_vinculado: apoderadoIdParam || ''
     }
   })
@@ -208,9 +209,8 @@ function RegistroContent() {
     if (isValid) {
       let next = currentStep + 1
       if (next === 11 && rol === 'apoderado') next = 14
-      if (next === 12 && (rol === 'apoderado' || rol === 'dirigente' || rol === 'guiadora')) next = 14
-      if (next === 13 && (rol === 'apoderado' || rol === 'dirigente' || rol === 'guiadora')) next = 14
-      if (next === 14 && (rol !== 'apoderado' && rol !== 'dirigente' && rol !== 'guiadora')) next = 15
+      if (next === 12 && (rol === 'dirigente' || rol === 'guiadora')) next = 15
+      if (next === 14 && rol !== 'apoderado') next = 15
       if (next >= 16 && next <= 22 && rol === 'apoderado') next = 23
       setCurrentStep(next); window.scrollTo(0, 0)
     }
@@ -218,9 +218,10 @@ function RegistroContent() {
 
   const prevStep = () => {
     let prev = currentStep - 1
-    if (currentStep === 14 && (rol === 'apoderado' || rol === 'dirigente' || rol === 'guiadora')) prev = 10
+    if (currentStep === 14 && rol === 'apoderado') prev = 10
+    if (currentStep === 15 && (rol === 'dirigente' || rol === 'guiadora')) prev = 11
     if (currentStep === 15 && (rol !== 'apoderado' && rol !== 'dirigente' && rol !== 'guiadora')) prev = 13
-    if (currentStep === 23 && rol === 'apoderado') prev = 14
+    if (currentStep === 23 && rol === 'apoderado') prev = 15
     setCurrentStep(prev); window.scrollTo(0, 0)
   }
 
@@ -250,11 +251,26 @@ function RegistroContent() {
       const rolMap: Record<string, number> = { 'dirigente': 2, 'guiadora': 3, 'apoderado': 8, 'golondrina': 15, 'lobato (a)': 9, 'guia': 10, 'scout': 11, 'pionera (o)': 12, 'caminante': 13 }
       const unidadMap: Record<string, number> = { 'Bandada': 6, 'Manada': 1, 'Compañía': 2, 'Tropa': 3, 'Avanzada': 4, 'Clan': 5 }
 
+      const resolverUnidadId = (rawUnidad?: string | null): number | null => {
+        if (!rawUnidad) return null
+        const u = rawUnidad.trim().toLowerCase()
+        if (u === 'no aplica' || u === 'sin unidad' || u === '') return null
+        if (u.includes('bandada') || u.includes('golondrina')) return 6
+        if (u.includes('manada') || u.includes('lobat')) return 1
+        if (u.includes('compañía') || u.includes('compania') || u.includes('guia')) return 2
+        if (u.includes('tropa') || u.includes('scout')) return 3
+        if (u.includes('avanzada') || u.includes('pioner')) return 4
+        if (u.includes('clan') || u.includes('caminante') || u.includes('rover')) return 5
+        return unidadMap[rawUnidad] || null
+      }
+
+      const targetUnidadId = resolverUnidadId(data.unidad)
+
       // 3. Crear Perfil en la tabla 'perfiles' (Usando el email REAL del paso 7)
       const { error: pE } = await supabase.from('perfiles').insert([{
         id: auth.user.id,
         rol_id: rolMap[data.rol],
-        unidad_id: data.unidad ? unidadMap[data.unidad] : null,
+        unidad_id: targetUnidadId,
         apoderado_id: data.apoderado_id_vinculado || null, // Vínculo formal guardado
         estado: (data.rol === 'dirigente' || data.rol === 'guiadora') ? 'pendiente' : 'activo',
         nombres: data.nombres,
@@ -297,6 +313,16 @@ function RegistroContent() {
       }])
 
       if (pE) throw new Error("Error al crear perfil: " + pE.message)
+
+      // 3.1 Registrar relación en perfiles_unidades si tiene unidad asignada
+      if (targetUnidadId) {
+        const { error: puE } = await supabase.from('perfiles_unidades').upsert({
+          perfil_id: auth.user.id,
+          unidad_id: targetUnidadId,
+          es_principal: true
+        }, { onConflict: 'perfil_id,unidad_id' })
+        if (puE) console.error("Error sincronizando perfiles_unidades:", puE.message)
+      }
 
       // 4. Insertar Contactos de Emergencia
       if (data.contactosEmergencia && data.contactosEmergencia.length > 0) {
@@ -523,7 +549,10 @@ function RegistroContent() {
                   </div>
                   <div className="space-y-4">
                     <label className="text-[0.8em] font-black uppercase text-clr3 tracking-widest ml-4">Unidad</label>
-                    <select {...register('unidad')} className={inputStyle}>{unidades.map(u => <option key={u} value={u}>{u}</option>)}</select>
+                    <select {...register('unidad')} className={inputStyle}>
+                      <option value="">Selecciona tu Unidad...</option>
+                      {unidades.map(u => <option key={u} value={u}>{u}</option>)}
+                    </select>
                   </div>
                 </div>
 
