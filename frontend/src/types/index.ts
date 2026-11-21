@@ -367,15 +367,22 @@ export interface TesoreriaItem {
 
 export interface TesoreriaMovimiento {
   id: string
-  tipo: 'ingreso' | 'egreso'
-  monto: number
+  tipo?: 'ingreso' | 'egreso'
+  tipo_documento?: string | null
+  comprobante_numero?: string | null
+  monto?: number
+  monto_ingreso?: number | null
+  monto_egreso?: number | null
   descripcion?: string | null
+  fecha_completa?: string | null
   mes?: number | null
   anio?: number | null
   dia?: number | null
   unidad_id?: number | null
-  item_id?: string | null
-  registrado_por?: string | null
+  grupo_id?: string | null
+  item_id?: string | number | null
+  registrado_por?: any
+  imagen_respaldo_url?: string | null
   created_at?: string | null
   // Joins
   tesoreria_items?: TesoreriaItem | null
