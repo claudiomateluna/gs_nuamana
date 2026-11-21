@@ -105,6 +105,7 @@ export interface Perfil {
   created_at?: string | null
   pertenece_grupo_nua_mana?: boolean | null
   apoderado_id?: string | null
+  grupo_id?: string | null
 
   // Datos personales
   fecha_nacimiento?: string | null
