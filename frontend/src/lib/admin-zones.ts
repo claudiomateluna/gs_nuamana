@@ -11,6 +11,7 @@
  */
 
 import type { SiteConfigCategory } from '@/lib/site-config.types';
+import { ZONAS_AGSCH, DISTRITOS_AGSCH } from '@/lib/territorio-agsch';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -494,8 +495,10 @@ export const ADMIN_ZONES: AdminZone[] = [
           { key: 'logo_sidebar', label: 'Logo Sidebar (path)', type: 'text', tooltip: 'Ruta de la imagen del logo en el sidebar del menú. Ej: "/images/logos/LogoColor.svg"' },
           { key: 'pretitulo', label: 'Pretitulo', type: 'text', tooltip: 'Texto pequeño arriba del nombre en el header. Ej: "Guías y Scouts"' },
           { key: 'nombre_corto', label: 'Nombre Corto', type: 'text', tooltip: 'Nombre corto en header y título del sitio. Ej: "Nua Mana"' },
-          { key: 'zona', label: 'Zona Scout', type: 'select', options: ['Cajón del Maipo', 'La Florida', 'Maipo', 'Santiago Centro', 'Santiago Cordillera', 'Santiago Norte', 'Santiago Oeste', 'Santiago Oriente', 'Santiago Sur'], tooltip: 'Zona territorial de la Asociación Guías y Scouts de Chile a la que pertenece el grupo' },
-          { key: 'distrito', label: 'Distrito Scout', type: 'select', options: ['Mapurayen', 'Bellavista', 'Peñimahuida', 'Camilo Henríquez', 'Las Vizcachas', 'Puente Alto Poniente', 'San Bernardo', 'El Bosque', 'Valle del Maipo', 'Cerro Huelén', 'Santiago Centro', 'Providencia', 'Apoquindo', 'Los Leones', 'Manquehue', 'Vitacura', 'Chacabuco', 'Conchalí', 'La Cañadilla', 'Quilicura', 'Renca', 'Cerrillos', 'Maipú Nuevo Extremo', 'Melipilla', 'Pila del Ganso', 'Quilamapu', 'Quinta Normal-Cerro Navia', 'Talakanta', 'La Reina', 'Macul', 'Ñuñoa', 'Pedro de Valdivia', 'Peñalolén', 'La Cisterna', 'La Granja', 'Pedro Aguirre Cerda', 'San Joaquín', 'San Miguel', 'Santa Rosa'], tooltip: 'Distrito administrativo al que pertenece el grupo por defecto' },
+          { key: 'nombre_pj', label: 'Nombre PJ', type: 'text', tooltip: 'Nombre de la Personalidad Jurídica que aparece en los vales de tesorería. Ej: "CENTRO JUVENIL CULTURAL DE OUTDOOR NUA MANA"' },
+          { key: 'rut_pj', label: 'R.U.T. PJ', type: 'text', tooltip: 'R.U.T. de la Personalidad Jurídica para los vales de tesorería. Ej: "65.015.731-1"' },
+          { key: 'zona', label: 'Zona Scout', type: 'select', options: [...ZONAS_AGSCH], tooltip: 'Zona territorial de la Asociación Guías y Scouts de Chile a la que pertenece el grupo' },
+          { key: 'distrito', label: 'Distrito Scout', type: 'select', options: [...DISTRITOS_AGSCH], tooltip: 'Distrito administrativo al que pertenece el grupo por defecto' },
           { key: 'slogan', label: 'Slogan', type: 'text', tooltip: 'Frase corta debajo del nombre. Ej: "una nueva aventura"' },
         ],
       },
@@ -550,7 +553,9 @@ export const ADMIN_ZONES: AdminZone[] = [
         schemaId: 'branding.footer',
         fields: [
           { key: 'logo_footer', label: 'Logo Footer (path)', type: 'text', tooltip: 'Ruta de la imagen del logo en el footer' },
-          { key: 'nombre_grupo', label: 'Nombre del Grupo', type: 'text', tooltip: 'Nombre completo que aparece en footer y metadata. Ej: "Guías y Scouts Nua Mana"' },
+          { key: 'nombre_grupo', label: 'Nombre Institucional', type: 'text', tooltip: 'Nombre completo oficial que aparece en footer y metadata institucional.' },
+          { key: 'nombre_pj', label: 'Nombre PJ', type: 'text', tooltip: 'Nombre de la Personalidad Jurídica que aparece en los vales de tesorería. Ej: "CENTRO JUVENIL CULTURAL DE OUTDOOR NUA MANA"' },
+          { key: 'rut_pj', label: 'R.U.T. PJ', type: 'text', tooltip: 'R.U.T. de la Personalidad Jurídica para los vales de tesorería. Ej: "65.015.731-1"' },
           { key: 'mision', label: 'Misión', type: 'textarea', tooltip: 'Texto largo en el footer que describe la misión del grupo' },
           { key: 'motto', label: 'Lema', type: 'text', tooltip: 'Frase del pie de página junto al copyright. Ej: "Educación para la vida"' },
           { key: 'copyright', label: 'Copyright', type: 'text', tooltip: 'Texto de copyright en el pie. Ej: "Guías y Scouts Nua Mana"' },

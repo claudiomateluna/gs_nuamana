@@ -74,6 +74,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfigRecord = {
     parent_organization_name: 'Asociación de Guías y Scouts de Chile',
     parent_organization_url: 'https://guiasyscoutsdechile.org/',
     legal_name: 'Grupo de Guías y Scouts Nua Mana',
+    nombre_pj: 'CENTRO JUVENIL CULTURAL DE OUTDOOR NUA MANA',
+    rut_pj: '65.015.731-1',
     funder_name: 'Sede Social San José de la Estrella',
     funder_url: '',
     founding_date: '2005-09-23',
