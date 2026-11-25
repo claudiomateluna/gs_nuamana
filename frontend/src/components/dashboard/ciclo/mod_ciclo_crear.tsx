@@ -67,14 +67,14 @@ export default function DashModCicloCrear({ isOpen, onClose, perfil, unidadId, o
           </div>
 
           <div className="space-y-1">
-            <label className="text-[1em] font-black uppercase opacity-70 ml-4 tracking-widest text-pclr4 dark:text-pdclr4">Énfasis del Ciclo (La Frase Motiva)</label>
+            <label className="text-[1em] font-black uppercase opacity-70 ml-4 tracking-widest text-pclr4 dark:text-pdclr4">Énfasis del Ciclo (La Frase Motivadora)</label>
             <input 
               required
               type="text" 
               value={formData.enfasis}
               onChange={e => setFormData({...formData, enfasis: e.target.value})}
               placeholder="Ej: ¡Tras la huella de Akela!"
-              className="w-full p-4 rounded-2xl border-2 border-pclr14 bg-pclr10 font-bold italic text-xl"
+              className="w-full p-4 rounded-2xl border-2 border-pclr8/40 dark:border-pdclr8/40 bg-pclr3 dark:bg-pdclr3 text-pclr4 dark:text-pdclr4 font-bold italic text-xl placeholder:text-pclr7/60 dark:placeholder:text-pdclr7/60 focus:outline-hidden focus:border-pclr8 dark:focus:border-pdclr8 transition-all"
             />
           </div>
 
@@ -110,7 +110,7 @@ export default function DashModCicloCrear({ isOpen, onClose, perfil, unidadId, o
             <button 
               type="button" 
               onClick={onClose}
-              className="px-8 py-5 bg-pclr3 dark:bg-pdclr3 text-pclr7 rounded-[1.5rem] font-bold uppercase tracking-widest"
+              className="px-8 py-5 bg-pclr3 dark:bg-pdclr3 text-pclr4 dark:text-pdclr4 border border-pclr13 dark:border-pdclr13 hover:brightness-95 rounded-[1.5rem] font-bold uppercase tracking-widest transition-all"
             >
               Cancelar
             </button>
