@@ -234,7 +234,7 @@ export default function DashModCrearActividadFase4({ isOpen, onClose, cicloId, p
             <button 
               type="button" 
               onClick={onClose}
-              className="px-6 py-4 bg-pclr3 dark:bg-pdclr3 text-pclr7 rounded-2xl font-bold uppercase"
+              className="px-6 py-4 bg-pclr3 dark:bg-pdclr3 text-pclr4 dark:text-pdclr4 hover:bg-pclr13 dark:hover:bg-pdclr13 rounded-2xl font-bold uppercase transition-all"
             >
               Cancelar
             </button>
