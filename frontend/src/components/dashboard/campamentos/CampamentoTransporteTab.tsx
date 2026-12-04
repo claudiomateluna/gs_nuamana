@@ -12,6 +12,10 @@ import {
   crearInspeccionOficialVacia,
   descargarPdfChecklistBus
 } from '@/utils/pdf-checklist-bus'
+import {
+  guardarArchivoCampamento,
+  obtenerDataUrlArchivo
+} from '@/utils/campamento-archivos'
 
 interface Props {
   cotizaciones: CotizacionBusItem[]
@@ -122,12 +126,20 @@ export const CampamentoTransporteTab: React.FC<Props> = ({
         reader.onerror = () => reject(reader.error)
         reader.readAsDataURL(file)
       })
-      nuevosAdjuntos.push({
-        id: `adj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      const adjuntoId = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+      const mime = file.type || 'application/octet-stream'
+      await guardarArchivoCampamento({
+        id: adjuntoId,
         nombre: file.name,
-        tipo_mime: file.type || 'application/octet-stream',
+        tipo_mime: mime,
         tamano_bytes: file.size,
-        data_url: dataUrl,
+        data_url: dataUrl
+      })
+      nuevosAdjuntos.push({
+        id: adjuntoId,
+        nombre: file.name,
+        tipo_mime: mime,
+        tamano_bytes: file.size,
         fecha_subida: new Date().toISOString()
       })
     }
@@ -149,9 +161,14 @@ export const CampamentoTransporteTab: React.FC<Props> = ({
     )
   }
 
-  const handleAbrirAdjunto = (adjunto: AdjuntoCotizacionBus) => {
+  const handleAbrirAdjunto = async (adjunto: AdjuntoCotizacionBus) => {
     try {
-      const [header, base64] = adjunto.data_url.split(',')
+      const dataUrl = await obtenerDataUrlArchivo(adjunto.id, adjunto.data_url)
+      if (!dataUrl) {
+        alert('No se encontró el contenido del archivo adjunto.')
+        return
+      }
+      const [header, base64] = dataUrl.split(',')
       const mimeMatch = header?.match(/:(.*?);/)
       const mime = adjunto.tipo_mime || mimeMatch?.[1] || 'application/octet-stream'
       const binary = atob(base64 || '')
