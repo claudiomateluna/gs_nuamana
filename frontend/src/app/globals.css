@@ -32,26 +32,26 @@
   /* Header (13 roles) — light */
   --hclr1: #cb3327; --hclr2: #ffc41d; --hclr3: #95a5a6;
   --hclr4: #cb3327; --hclr5: #1d1d1d; --hclr6: #f8f9fa;
-  --hclr7: #cb3327; --hclr8: #333333; --hclr9: #cb3327; --hclr10: #2c3e50;
+  --hclr7: #cb3327; --hclr8: #333333; --hclr9: #FFFFFF; --hclr10: #2c3e50;
   --hclr11: #cb3327; --hclr12: #2c3e50; --hclr13: #cb3327;
 
   /* Header (13 roles) — dark */
   --hdclr1: #FFFFFF; --hdclr2: #ffcf33; --hdclr3: #8a8a8a;
   --hdclr4: #ef4b3a; --hdclr5: #ffcf33; --hdclr6: #26262b;
-  --hdclr7: #ffcf33; --hdclr8: #b0b0b0; --hdclr9: #ef4b3a; --hdclr10: #33506f;
+  --hdclr7: #ffcf33; --hdclr8: #b0b0b0; --hdclr9: #121212; --hdclr10: #33506f;
   --hdclr11: #ef4b3a; --hdclr12: #33506f; --hdclr13: #ef4b3a;
 
   /* Menú (11 roles) — light */
   --mclr1: #FFFFFF; --mclr2: #95a5a6; --mclr3: #2c3e50;
   --mclr4: #cb3327; --mclr5: #cb3327; --mclr6: #cb3327;
   --mclr7: #1d1d1d; --mclr8: #cb3327; --mclr9: #1d1d1d;
-  --mclr10: #e9ecef; --mclr11: #cb3327;
+  --mclr10: #e9ecef; --mclr11: #FFFFFF;
 
   /* Menú (11 roles) — dark */
   --mdclr1: #33506f; --mdclr2: #ef4b3a; --mdclr3: #b0b0b0;
   --mdclr4: #ef4b3a; --mdclr5: #ef4b3a; --mdclr6: #ef4b3a;
   --mdclr7: #b0b0b0; --mdclr8: #ef4b3a; --mdclr9: #ffcf33;
-  --mdclr10: #3c3c3c; --mdclr11: #ef4b3a;
+  --mdclr10: #3c3c3c; --mdclr11: #FFFFFF;
 
   /* CategoryPromoBanner (9 roles) — light */
   --cbclr1: #edf2f7; --cbclr2: #e2e8f0; --cbclr3: #cbd5e0;
@@ -106,13 +106,13 @@
   /* SecondaryHeader (14 roles) — light */
   --shclr1: #cb3327; --shclr2: #ffc41d; --shclr3: #95a5a6;
   --shclr4: #cb3327; --shclr5: #1d1d1d; --shclr6: #f8f9fa;
-  --shclr7: #cb3327; --shclr8: #333333; --shclr9: #cb3327; --shclr10: #2c3e50;
+  --shclr7: #cb3327; --shclr8: #333333; --shclr9: #FFFFFF; --shclr10: #2c3e50;
   --shclr11: #cb3327; --shclr12: #2c3e50; --shclr13: #cb3327; --shclr14: #cb3327;
 
   /* SecondaryHeader (14 roles) — dark */
   --shdclr1: #FFFFFF; --shdclr2: #ffcf33; --shdclr3: #8a8a8a;
   --shdclr4: #ef4b3a; --shdclr5: #ffcf33; --shdclr6: #26262b;
-  --shdclr7: #ffcf33; --shdclr8: #b0b0b0; --shdclr9: #ef4b3a; --shdclr10: #b0b0b0;
+  --shdclr7: #ffcf33; --shdclr8: #b0b0b0; --shdclr9: #121212; --shdclr10: #b0b0b0;
   --shdclr11: #ef4b3a; --shdclr12: #33506f; --shdclr13: #ef4b3a; --shdclr14: #ef4b3a;
 
   /* Footer (10 roles) — light */

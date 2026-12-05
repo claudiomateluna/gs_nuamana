@@ -96,7 +96,7 @@ const Header = () => {
           <div className="border-r-2 border-hclr2 dark:border-hdclr2 pr-2 md:pr-4">
             <button
               onClick={() => setIsMenuOpen(true)}
-              className="p-2 text-hclr1 hover:text-hclr1 dark:text-hdclr1 transition-colors focus:outline-none"
+              className="p-2 text-hclr1 dark:text-hdclr1 hover:bg-hclr6 dark:hover:bg-hdclr6 rounded-xl transition-colors focus:outline-none"
               aria-label="Abrir menú"
             >
               <IconoMenu className="h-7 w-7" />
