@@ -22,6 +22,16 @@ import {
   calcularPresupuestoYCompras
 } from '@/utils/campamento-menu-calculator'
 import { db, type ActividadProgramadaOffline } from '@/lib/db'
+import {
+  fetchAndSyncMenu,
+  fetchAndSyncRecetas,
+  fetchAndSyncPlantillas,
+  upsertMenuCloud,
+  upsertRecetaCloud,
+  deleteRecetaCloud,
+  upsertPlantillaCloud,
+  deletePlantillaCloud
+} from '@/services/campamentosSyncService'
 import { CampamentoCronogramaMenu } from './CampamentoCronogramaMenu'
 import { CampamentoListaCompras } from './CampamentoListaCompras'
 import { CampamentoPresupuestoResumen } from './CampamentoPresupuestoResumen'
@@ -75,8 +85,8 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
         const acts = await db.actividades_programadas.toArray()
         setActividades(acts)
 
-        // Cargar recetas personalizadas si existen y sincronizar clasificaciones
-        const recetasGuardadas = await db.campamento_recetas.toArray()
+        // Cargar recetas personalizadas desde Supabase + Dexie y sincronizar clasificaciones
+        const recetasGuardadas = await fetchAndSyncRecetas()
         let recetasActuales = DEFAULT_RECETAS
         if (recetasGuardadas && recetasGuardadas.length > 0) {
           recetasActuales = recetasGuardadas.map(r => {
@@ -103,8 +113,8 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
           await db.campamento_recetas.bulkPut(DEFAULT_RECETAS)
         }
 
-        // Cargar plantillas de comida (Nivel 2) si existen y sincronizar slots
-        const plantillasGuardadas = await db.campamento_plantillas.toArray()
+        // Cargar plantillas de comida (Nivel 2) desde Supabase + Dexie y sincronizar slots
+        const plantillasGuardadas = await fetchAndSyncPlantillas()
         let plantillasActuales = DEFAULT_PLANTILLAS
         if (plantillasGuardadas && plantillasGuardadas.length > 0) {
           plantillasActuales = plantillasGuardadas.map(p => {
@@ -162,17 +172,9 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
           })
         }
 
-        // Cargar menú asociado al campamento/actividad
+        // Cargar menú asociado al campamento/actividad desde Supabase + Dexie
         if (actividadIdInicial) {
-          // Buscar por actividad_id o por id exacto del campamento
-          let menuActividad = await db.campamento_menus
-            .where('actividad_id')
-            .equals(actividadIdInicial)
-            .first()
-
-          if (!menuActividad) {
-            menuActividad = await db.campamento_menus.get(`menu-${actividadIdInicial}`)
-          }
+          const menuActividad = await fetchAndSyncMenu(actividadIdInicial)
 
           if (menuActividad) {
             const menuNormalizado = {
@@ -191,6 +193,7 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
             nuevoBlanco.actividad_id = actividadIdInicial
             setMenu(nuevoBlanco)
             await db.campamento_menus.put(nuevoBlanco)
+            await upsertMenuCloud(nuevoBlanco)
             return
           }
         }
@@ -252,7 +255,8 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
       setMenu(menuConFecha)
       onCostoChange?.(calculoActualizado.costoTotal)
       await db.campamento_menus.put(menuConFecha)
-      setGuardadoStatus('Guardado offline ✓')
+      const synced = await upsertMenuCloud(menuConFecha)
+      setGuardadoStatus(synced ? 'Guardado en la nube ✓' : 'Guardado offline ✓')
       setTimeout(() => setGuardadoStatus(null), 2500)
     } catch (err) {
       console.error('Error guardando menú en Dexie:', err)
@@ -317,6 +321,7 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
       }
       setRecetas(nuevasRecetas)
       await db.campamento_recetas.put(recetaGuardar)
+      await upsertRecetaCloud(recetaGuardar)
     } catch (err) {
       console.error('Error guardando receta:', err)
     }
@@ -327,6 +332,7 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
       const filtradas = recetas.filter(r => r.id !== recetaId)
       setRecetas(filtradas)
       await db.campamento_recetas.delete(recetaId)
+      await deleteRecetaCloud(recetaId)
     } catch (err) {
       console.error('Error eliminando receta:', err)
     }
@@ -345,6 +351,7 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
       }
       setPlantillas(nuevasPlantillas)
       await db.campamento_plantillas.put(plantillaGuardar)
+      await upsertPlantillaCloud(plantillaGuardar)
     } catch (err) {
       console.error('Error guardando plantilla de comida:', err)
     }
@@ -355,6 +362,7 @@ export const DashCampamentoMenuManager: React.FC<Props> = ({
       const filtradas = plantillas.filter(p => p.id !== plantillaId)
       setPlantillas(filtradas)
       await db.campamento_plantillas.delete(plantillaId)
+      await deletePlantillaCloud(plantillaId)
     } catch (err) {
       console.error('Error eliminando plantilla de comida:', err)
     }
