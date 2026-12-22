@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
+import { rescatarArchivosLocalesCampamento } from '@/utils/campamento-archivos'
 import type { CampamentoPreparacion, CotizacionLugarItem } from '@/types/campamento-preparacion'
 import type {
   CampamentoMenu,
@@ -265,11 +266,13 @@ export async function fetchAndSyncCampamentos(
           if (localMenu) {
             await upsertMenuCloud(localMenu)
           }
+          await rescatarArchivosLocalesCampamento(localCamp)
         }
       } else if (isNewer(localCamp.updated_at, remoteCamp.updated_at)) {
         const ok = await upsertCampamentoCloud(localCamp, userId)
         if (ok) {
           remoteMap.set(localCamp.id, localCamp)
+          await rescatarArchivosLocalesCampamento(localCamp)
         }
       }
     }
